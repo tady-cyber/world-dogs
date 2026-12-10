@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>世界の犬図鑑</title>
+<meta name="claude:search" content="世界中の犬種を地域別に写真で見られる図鑑アプリ。地域タブや検索で犬種を選び、大きな写真と原産国を見て、別の写真に切り替えたりお気に入りに保存したりできる。黄色の帯と白い紙面の図鑑風デザイン。Dog breed gallery, dog encyclopedia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, cheerful hobby
+   IDEA a pocket field guide of dogs, one page per breed, sorted by continent
+   PICTURE the breed's real photo, large, with a strip of more photos beneath
+   COLOUR white paper, tennis-ball yellow band, deep blue for links/active, coral accent for hearts
+   TYPE Zen Maru Gothic (rounded, friendly) + Noto Sans JP
+   LAYOUT laptop: photo viewer left 58%, breed list right; phone: title, photo, tabs, list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14130f);--ink:light-dark(#1d1a17,#f3efe6);--sub:light-dark(#6b645b,#b3ab9e);--yel:light-dark(#ffd43b,#d9ac12);--blue:light-dark(#1f4fd1,#8fb0ff);--coral:#ff5a3c;--line:light-dark(#e8e2d6,#2f2c26);--card:light-dark(#faf7f0,#1e1c17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.zen{font-family:"Zen Maru Gothic","Noto Sans JP",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{background:var(--yel);color:#1d1a17;padding:20px max(5vw,16px) 0}
+.top-in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{margin:0;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:900}
+.lead{margin:6px 0 0;font-size:15px}
+.tabs{max-width:1240px;margin:18px auto 0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.tab{flex:none;border:0;background:transparent;padding:10px 16px;min-height:44px;border-radius:14px 14px 0 0;font-weight:700;white-space:nowrap}
+.tab span{font-weight:400;opacity:.7;margin-left:4px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid #1d1a17;background:#1d1a17;color:#fff;font-weight:700}
+.btn:hover{transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.fav[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
+main{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:start}
+.viewer{position:sticky;top:16px}
+.photo{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:var(--card)}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .35s}
+.photo img.loading{opacity:.25}
+.photo .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);text-align:center;padding:20px}
+.info{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px 20px;margin-top:16px}
+h2{margin:0;font-size:clamp(26px,3.4vw,36px);line-height:1.1;font-weight:900}
+.en{color:var(--sub);margin:2px 0 0;text-transform:capitalize}
+.origin{display:inline-flex;gap:6px;align-items:center;margin-top:8px;padding:3px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-top:16px;padding-bottom:6px}
+.strip button{flex:none;width:96px;aspect-ratio:1;border:3px solid transparent;border-radius:12px;padding:0;overflow:hidden;background:var(--card);scroll-snap-align:start}
+.strip button[aria-current=true]{border-color:var(--blue)}
+.strip img{width:100%;height:100%;object-fit:cover;display:block}
+.side h3{margin:0 0 10px;font-size:17px}
+.search{width:100%;font-size:16px;min-height:46px;padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.search:focus{border-color:var(--blue)}
+.count{color:var(--sub);font-size:14px;margin:8px 2px 12px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{display:block;text-align:left;border:2px solid transparent;border-radius:16px;padding:0;background:var(--card);overflow:hidden}
+.item:hover{border-color:var(--line)}
+.item[aria-current=true]{border-color:var(--blue)}
+.item .th{aspect-ratio:1;background:var(--line);position:relative}
+.item .th img{width:100%;height:100%;object-fit:cover;display:block}
+.item .heart{position:absolute;top:6px;right:8px;color:var(--coral);font-size:18px;text-shadow:0 0 4px #fff}
+.item .t{padding:8px 10px 10px}
+.item b{display:block;font-size:15px;line-height:1.3}
+.item small{color:var(--sub);font-size:13px}
+.empty{color:var(--sub);padding:24px 4px}
+footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 32px;color:var(--sub);font-size:13px}
+footer a{color:var(--blue)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}.viewer{position:static}}
+@media(max-width:600px){.top .btn{display:none}.list{grid-template-columns:repeat(2,minmax(0,1fr))}.strip button{width:76px}}
+@media(prefers-reduced-motion:reduce){.photo img{transition:none}.btn:hover{transform:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>世界の犬図鑑</h1>
+      <p class="lead">地域から犬種を選んで、本物の写真を見てみよう。</p>
+    </div>
+    <button class="btn" id="luckyTop" type="button">ランダムに1匹</button>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="地域"></nav>
+</header>
+
+<main>
+  <section class="viewer" aria-live="polite">
+    <div class="photo"><img id="photo" alt=""><div class="msg" id="msg">読み込み中…</div></div>
+    <div class="info">
+      <div>
+        <h2 id="name">—</h2>
+        <p class="en" id="en"></p>
+        <span class="origin" id="origin"></span>
+      </div>
+      <div class="acts">
+        <button class="btn" id="more" type="button">別の写真</button>
+        <button class="btn ghost fav" id="fav" type="button" aria-pressed="false">♡ お気に入り</button>
+        <button class="btn ghost" id="lucky" type="button">ランダム</button>
+      </div>
+    </div>
+    <div class="strip" id="strip" aria-label="この犬種の写真"></div>
+  </section>
+
+  <section class="side">
+    <h3 id="regionTitle">すべての地域</h3>
+    <input class="search" id="q" type="search" placeholder="犬種名・国名で検索（例：柴、フランス）" autocomplete="off">
+    <p class="count" id="count"></p>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<footer>写真提供：<a href="https://dog.ceo/dog-api/" target="_blank" rel="noopener">Dog CEO API</a>（Stanford Dogs Dataset ほか）。インターネット接続が必要です。</footer>
+
+<script>
+{
+const API = 'https://dog.ceo/api/breed/';
+const REGIONS = [
+  ['all','すべて'],['as','アジア'],['eu','ヨーロッパ'],['af','アフリカ・中東'],['am','アメリカ大陸'],['oc','オセアニア'],['fav','♥ お気に入り']
+];
+// [API path, 日本語名, 原産国, 地域]
+const DOGS = [
+ ['akita','秋田犬','日本','as'],['shiba','柴犬','日本','as'],['spaniel/japanese','狆（ちん）','日本','as'],['spitz/japanese','日本スピッツ','日本','as'],
+ ['chow','チャウチャウ','中国','as'],['pekinese','ペキニーズ','中国','as'],['pug','パグ','中国','as'],['sharpei','シャー・ペイ','中国','as'],['shihtzu','シー・ズー','中国','as'],
+ ['lhasa','ラサ・アプソ','チベット','as'],['mastiff/tibetan','チベタン・マスティフ','チベット','as'],['terrier/tibetan','チベタン・テリア','チベット','as'],
+ ['hound/afghan','アフガン・ハウンド','アフガニスタン','as'],['husky','シベリアン・ハスキー','ロシア（シベリア）','as'],['samoyed','サモエド','ロシア（シベリア）','as'],
+ ['ovcharka/caucasian','コーカシアン・シェパード','コーカサス地方','as'],['dhole','ドール（野生）','南・東南アジア','as'],
+ ['pariah/indian','インディアン・パリア・ドッグ','インド','as'],['rajapalayam/indian','ラージャパラヤム','インド','as'],['chippiparai/indian','チッピパライ','インド','as'],
+ ['mudhol/indian','ムドール・ハウンド','インド','as'],['kombai','コンバイ','インド','as'],['gaddi/indian','ガッディ・クッタ','インド','as'],['bakharwal/indian','バカルワル','インド','as'],
+ ['affenpinscher','アーフェンピンシャー','ドイツ','eu'],['boxer','ボクサー','ドイツ','eu'],['dachshund','ダックスフンド','ドイツ','eu'],['dane/great','グレート・デーン','ドイツ','eu'],
+ ['doberman','ドーベルマン','ドイツ','eu'],['german/shepherd','ジャーマン・シェパード','ドイツ','eu'],['leonberg','レオンベルガー','ドイツ','eu'],['pinscher/miniature','ミニチュア・ピンシャー','ドイツ','eu'],
+ ['pointer/german','ジャーマン・ショートヘアード・ポインター','ドイツ','eu'],['pomeranian','ポメラニアン','ドイツ','eu'],['rottweiler','ロットワイラー','ドイツ','eu'],
+ ['schnauzer/miniature','ミニチュア・シュナウザー','ドイツ','eu'],['schnauzer/giant','ジャイアント・シュナウザー','ドイツ','eu'],['weimaraner','ワイマラナー','ドイツ','eu'],
+ ['airedale','エアデール・テリア','イギリス','eu'],['beagle','ビーグル','イギリス','eu'],['bulldog/english','ブルドッグ','イギリス','eu'],['bullterrier/staffordshire','スタッフォードシャー・ブル・テリア','イギリス','eu'],
+ ['clumber','クランバー・スパニエル','イギリス','eu'],['collie/border','ボーダー・コリー','イギリス','eu'],['corgi/cardigan','カーディガン・ウェルシュ・コーギー','イギリス','eu'],['pembroke','ペンブローク・ウェルシュ・コーギー','イギリス','eu'],
+ ['deerhound/scottish','スコティッシュ・ディアハウンド','イギリス','eu'],['mastiff/english','マスティフ','イギリス','eu'],['otterhound','オッターハウンド','イギリス','eu'],['retriever/golden','ゴールデン・レトリーバー','イギリス','eu'],
+ ['retriever/flatcoated','フラットコーテッド・レトリーバー','イギリス','eu'],['setter/english','イングリッシュ・セッター','イギリス','eu'],['sheepdog/shetland','シェットランド・シープドッグ','イギリス','eu'],
+ ['sheepdog/english','オールド・イングリッシュ・シープドッグ','イギリス','eu'],['spaniel/cocker','コッカー・スパニエル','イギリス','eu'],['spaniel/blenheim','キャバリア・キング・チャールズ・スパニエル','イギリス','eu'],
+ ['terrier/yorkshire','ヨークシャー・テリア','イギリス','eu'],['terrier/westhighland','ウエスト・ハイランド・ホワイト・テリア','イギリス','eu'],['terrier/russell','ジャック・ラッセル・テリア','イギリス','eu'],
+ ['terrier/scottish','スコティッシュ・テリア','イギリス','eu'],['terrier/bedlington','ベドリントン・テリア','イギリス','eu'],['whippet','ウィペット','イギリス','eu'],
+ ['setter/irish','アイリッシュ・セッター','アイルランド','eu'],['terrier/kerryblue','ケリー・ブルー・テリア','アイルランド','eu'],['terrier/wheaten','ソフトコーテッド・ウィートン・テリア','アイルランド','eu'],['wolfhound/irish','アイリッシュ・ウルフハウンド','アイルランド','eu'],
+ ['briard','ブリアード','フランス','eu'],['bulldog/french','フレンチ・ブルドッグ','フランス','eu'],['frise/bichon','ビション・フリーゼ','フランス','eu'],['hound/basset','バセット・ハウンド','フランス','eu'],
+ ['papillon','パピヨン','フランス','eu'],['poodle/toy','トイ・プードル','フランス','eu'],['poodle/standard','スタンダード・プードル','フランス','eu'],['pyrenees','グレート・ピレニーズ','フランス','eu'],['spaniel/brittany','ブリタニー','フランス','eu'],
+ ['bouvier','ブービエ・デ・フランダース','ベルギー','eu'],['brabancon','プチ・ブラバンソン','ベルギー','eu'],['groenendael','グローネンダール','ベルギー','eu'],['hound/blood','ブラッドハウンド','ベルギー','eu'],['malinois','マリノア','ベルギー','eu'],['schipperke','スキッパーキ','ベルギー','eu'],
+ ['appenzeller','アッペンツェラー','スイス','eu'],['entlebucher','エントレブッハー','スイス','eu'],['mountain/bernese','バーニーズ・マウンテン・ドッグ','スイス','eu'],['stbernard','セント・バーナード','スイス','eu'],
+ ['bolognese','ボロニーズ','イタリア','eu'],['greyhound/italian','イタリアン・グレーハウンド','イタリア','eu'],['segugio/italian','セグージオ・イタリアーノ','イタリア','eu'],
+ ['hound/ibizan','イビザン・ハウンド','スペイン','eu'],['waterdog/spanish','スパニッシュ・ウォーター・ドッグ','スペイン','eu'],
+ ['komondor','コモンドール','ハンガリー','eu'],['kuvasz','クーバース','ハンガリー','eu'],['mudi','ムーディー','ハンガリー','eu'],['vizsla','ハンガリアン・ビズラ','ハンガリー','eu'],
+ ['buhund/norwegian','ノルウェジアン・ブーフント','ノルウェー','eu'],['elkhound/norwegian','ノルウェジアン・エルクハウンド','ノルウェー','eu'],['lundehund/norwegian','ノルウェジアン・ルンデフンド','ノルウェー','eu'],
+ ['finnish/lapphund','フィニッシュ・ラップフンド','フィンランド','eu'],['keeshond','キースホンド','オランダ','eu'],['borzoi','ボルゾイ','ロシア','eu'],['dalmatian','ダルメシアン','クロアチア','eu'],['maltese','マルチーズ','マルタ','eu'],
+ ['basenji','バセンジー','コンゴ','af'],['african/wild','リカオン（野生）','サハラ以南アフリカ','af'],['ridgeback/rhodesian','ローデシアン・リッジバック','ジンバブエ','af'],['cotondetulear','コトン・ド・テュレアール','マダガスカル','af'],['saluki','サルーキ','中東','af'],
+ ['chihuahua','チワワ','メキシコ','am'],['mexicanhairless','ショロイツクインツレ','メキシコ','am'],['havanese','ハバニーズ','キューバ','am'],
+ ['labrador','ラブラドール・レトリーバー','カナダ','am'],['newfoundland','ニューファンドランド','カナダ','am'],
+ ['australian/shepherd','オーストラリアン・シェパード','アメリカ','am'],['bulldog/boston','ボストン・テリア','アメリカ','am'],['chinook','チヌーク','アメリカ','am'],['eskimo','アメリカン・エスキモー・ドッグ','アメリカ','am'],
+ ['malamute','アラスカン・マラミュート','アメリカ','am'],['pitbull','アメリカン・ピット・ブル・テリア','アメリカ','am'],['terrier/american','アメリカン・スタッフォードシャー・テリア','アメリカ','am'],
+ ['retriever/chesapeake','チェサピーク・ベイ・レトリーバー','アメリカ','am'],['bluetick','ブルーティック・クーンハウンド','アメリカ','am'],['redbone','レッドボーン・クーンハウンド','アメリカ','am'],
+ ['coonhound','ブラック・アンド・タン・クーンハウンド','アメリカ','am'],['hound/plott','プロット・ハウンド','アメリカ','am'],['hound/walker','ウォーカー・クーンハウンド','アメリカ','am'],
+ ['australian/kelpie','オーストラリアン・ケルピー','オーストラリア','oc'],['cattledog/australian','オーストラリアン・キャトル・ドッグ','オーストラリア','oc'],['terrier/australian','オーストラリアン・テリア','オーストラリア','oc'],
+ ['terrier/silky','シルキー・テリア','オーストラリア','oc'],['labradoodle','ラブラドゥードル','オーストラリア','oc'],['dingo','ディンゴ（野生）','オーストラリア','oc']
+].map(([path,ja,country,region])=>({path,ja,country,region,id:path.replace('/','-'),en:path.split('/').reverse().join(' ')}));
+
+const $ = id => document.getElementById(id);
+const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let favs = new Set(store.get('wd-favs',[]));
+let region = store.get('wd-region','all');
+if(!REGIONS.some(r=>r[0]===region)) region='all';
+let cur = null, imgs = [], idx = 0;
+const thumbs = new Map();
+
+async function getJSON(url){
+  const r = await fetch(url);
+  const j = await r.json();
+  if(j.status!=='success') throw new Error(j.message||'error');
+  return j.message;
+}
+
+function renderTabs(){
+  const n = r => r==='all'?DOGS.length:r==='fav'?favs.size:DOGS.filter(d=>d.region===r).length;
+  $('tabs').innerHTML = REGIONS.map(([k,l])=>`<button class="tab" role="tab" data-r="${k}" aria-selected="${k===region}">${l}<span>${n(k)}</span></button>`).join('');
+}
+
+function filtered(){
+  const q = $('q').value.trim().toLowerCase();
+  return DOGS.filter(d=>(region==='all'||(region==='fav'?favs.has(d.path):d.region===region))
+    && (!q||d.ja.toLowerCase().includes(q)||d.country.includes(q)||d.en.includes(q)));
+}
+
+const io = new IntersectionObserver(es=>{
+  for(const e of es){ if(!e.isIntersecting) continue; io.unobserve(e.target); loadThumb(e.target); }
+},{rootMargin:'200px'});
+
+async function loadThumb(el){
+  const p = el.dataset.p;
+  try{
+    if(!thumbs.has(p)) thumbs.set(p, await getJSON(API+p+'/images/random'));
+    const im = new Image(); im.alt=''; im.loading='lazy'; im.src = thumbs.get(p);
+    el.querySelector('.th').prepend(im);
+  }catch{}
+}
+
+function renderList(){
+  const list = filtered();
+  $('regionTitle').textContent = region==='all'?'すべての地域':REGIONS.find(r=>r[0]===region)[1];
+  $('count').textContent = `${list.length} 犬種`;
+  $('list').innerHTML = list.length ? list.map(d=>`<button class="item" type="button" data-p="${d.path}" aria-current="${cur&&cur.path===d.path}">
+      <div class="th">${favs.has(d.path)?'<span class="heart" aria-label="お気に入り">♥</span>':''}</div>
+      <div class="t"><b class="zen">${d.ja}</b><small>${d.country}</small></div></button>`).join('')
+    : `<p class="empty">${region==='fav'?'まだお気に入りがありません。写真の下の「♡ お気に入り」で追加できます。':'見つかりませんでした。別の言葉で探してみてください。'}</p>`;
+  $('list').querySelectorAll('.item').forEach(el=>io.observe(el));
+}
+
+function show(url){
+  const ph = $('photo');
+  ph.classList.add('loading');
+  ph.onload = ()=>{ ph.classList.remove('loading'); $('msg').textContent=''; };
+  ph.onerror = ()=>{ $('msg').textContent='写真を読み込めませんでした。'; };
+  ph.src = url; ph.alt = cur.ja+'の写真';
+  $('strip').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current', i===idx));
+}
+
+async function select(d, push=true){
+  cur = d;
+  if(push && location.hash.slice(1)!==d.id) history.replaceState(null,'','#'+d.id);
+  $('name').textContent = d.ja; $('en').textContent = d.en; $('origin').textContent = '原産：'+d.country;
+  updateFav();
+  $('list').querySelectorAll('.item').forEach(el=>el.setAttribute('aria-current', el.dataset.p===d.path));
+  $('msg').textContent = '読み込み中…'; $('photo').classList.add('loading'); $('strip').innerHTML='';
+  try{
+    const all = await getJSON(API+d.path+'/images');
+    if(cur!==d) return;
+    imgs = all.sort(()=>Math.random()-.5).slice(0,12); idx = 0;
+    if(!imgs.length) throw new Error('no images');
+    $('strip').innerHTML = imgs.map((u,i)=>`<button type="button" data-i="${i}" aria-label="写真 ${i+1}"><img loading="lazy" alt="" src="${u.replace(/"/g,'&quot;')}"></button>`).join('');
+    show(imgs[0]);
+  }catch{
+    if(cur===d){ $('msg').textContent='写真を取得できませんでした。インターネット接続を確認してください。'; $('photo').removeAttribute('src'); }
+  }
+}
+
+function updateFav(){
+  const on = favs.has(cur.path);
+  $('fav').setAttribute('aria-pressed',on); $('fav').textContent = on?'♥ お気に入り済み':'♡ お気に入り';
+}
+
+function lucky(){
+  const pool = filtered().length?filtered():DOGS;
+  let d; do{ d = pool[Math.floor(Math.random()*pool.length)]; }while(pool.length>1&&d===cur);
+  select(d);
+}
+
+$('tabs').addEventListener('click',e=>{
+  const b = e.target.closest('.tab'); if(!b) return;
+  region = b.dataset.r; store.set('wd-region',region); renderTabs(); renderList();
+});
+$('list').addEventListener('click',e=>{
+  const b = e.target.closest('.item'); if(!b) return;
+  select(DOGS.find(d=>d.path===b.dataset.p));
+  if(innerWidth<=860) $('photo').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('strip').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; idx=+b.dataset.i; show(imgs[idx]); });
+$('more').addEventListener('click',()=>{ if(!imgs.length) return; idx=(idx+1)%imgs.length; show(imgs[idx]); $('strip').children[idx]?.scrollIntoView({block:'nearest',inline:'nearest'}); });
+$('fav').addEventListener('click',()=>{
+  favs.has(cur.path)?favs.delete(cur.path):favs.add(cur.path);
+  store.set('wd-favs',[...favs]); updateFav(); renderTabs(); renderList();
+});
+$('lucky').addEventListener('click',lucky);
+$('luckyTop').addEventListener('click',lucky);
+$('q').addEventListener('input',renderList);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||!imgs.length) return;
+  if(e.key==='ArrowRight'){ idx=(idx+1)%imgs.length; show(imgs[idx]); }
+  if(e.key==='ArrowLeft'){ idx=(idx-1+imgs.length)%imgs.length; show(imgs[idx]); }
+});
+addEventListener('hashchange',()=>{ const d=DOGS.find(x=>x.id===location.hash.slice(1)); if(d&&d!==cur) select(d,false); });
+
+renderTabs(); renderList();
+select(DOGS.find(x=>x.id===location.hash.slice(1)) || DOGS.find(x=>x.path==='shiba'), false);
+}
+</script>
+</body>
+</html>
